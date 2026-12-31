@@ -1,0 +1,70 @@
+import java.util.*;
+
+public class TextEditorCore { // CO1-CO4 integrated DSA Text Editor Core (76 lines)
+    StringBuilder buf = new StringBuilder();
+    Deque<String> hist = new ArrayDeque<>();
+    long[] pref = new long[1];
+
+    void save() { hist.push(buf.toString()); }
+    void insert(int pos, String s) { save(); buf.insert(Math.max(0, Math.min(pos, buf.length())), s); buildPrefix(); }
+    void delete(int l, int r) { save(); buf.delete(Math.max(0, l), Math.min(buf.length(), r)); buildPrefix(); }
+    boolean undo() { if (hist.isEmpty()) return false; buf = new StringBuilder(hist.pop()); buildPrefix(); return true; }
+
+    int co1LinearSearch(int[] ids, int key) { // CO1: Linear scan O(n)
+        for (int i = 0; i < ids.length; i++) if (ids[i] == key) return i; // break/return stops search
+        return -1;
+    }
+
+    long co2Power(long x, int n) { // CO2: Fast exponentiation O(log n)
+        if (n == 0) return 1;
+        long h = co2Power(x, n / 2);
+        return (n % 2 == 0) ? h * h : x * h * h;
+    }
+
+    void buildPrefix() { // CO3: Prefix sums for O(1) range & window queries
+        pref = new long[buf.length() + 1];
+        for (int i = 0; i < buf.length(); i++) pref[i + 1] = pref[i] + buf.charAt(i);
+    }
+
+    long co3MaxWindow(int k) { // CO3: Sliding/prefix max ASCII window O(n)
+        if (k <= 0 || k > buf.length()) return -1;
+        long best = Long.MIN_VALUE;
+        for (int i = 0; i + k <= buf.length(); i++) best = Math.max(best, pref[i + k] - pref[i]);
+        return best;
+    }
+
+    int co4BinarySearch(int[] sorted, int target) { // CO4: Iterative binary search O(log n)
+        int lo = 0, hi = sorted.length - 1;
+        while (lo <= hi) {
+            int mid = lo + (hi - lo) / 2;
+            if (sorted[mid] == target) return mid;
+            if (sorted[mid] < target) lo = mid + 1; else hi = mid - 1;
+        }
+        return -1;
+    }
+
+    int co4FirstOcc(int[] sorted, int target) { // CO4: First occurrence boundary
+        int lo = 0, hi = sorted.length - 1, ans = -1;
+        while (lo <= hi) {
+            int mid = lo + (hi - lo) / 2;
+            if (sorted[mid] == target) { ans = mid; hi = mid - 1; }
+            else if (sorted[mid] < target) lo = mid + 1; else hi = mid - 1;
+        }
+        return ans;
+    }
+
+    public static void main(String[] args) {
+        TextEditorCore ed = new TextEditorCore();
+        ed.insert(0, "hello world");
+        ed.delete(5, 11);
+        ed.insert(5, " DSA");
+        System.out.println("Text: " + ed.buf + " | Undo: " + ed.undo() + " -> " + ed.buf);
+        ed.insert(5, " DSA");
+        int[] ids = {101, 105, 108, 112, 120}; // CO1 sample
+        int[] lines = {10, 20, 20, 20, 45, 80}; // CO4 sorted offsets
+        System.out.println("CO1 key 112: " + ed.co1LinearSearch(ids, 112));
+        System.out.println("CO2 2^10: " + ed.co2Power(2, 10) + " | 3^5: " + ed.co2Power(3, 5));
+        System.out.println("CO3 win 3: " + ed.co3MaxWindow(3));
+        System.out.println("CO4 BS 45: " + ed.co4BinarySearch(lines, 45) + " | First 20: " + ed.co4FirstOcc(lines, 20));
+    }
+}
